@@ -12,9 +12,10 @@
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body,#root{height:100%;margin:0}
 body{background:#F7F8F7;color:#111827;font-family:'Geist',ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #234E36;outline-offset:2px}
+button{cursor:pointer}button:focus-visible{outline:2px solid #234E36;outline-offset:2px}input:focus,textarea:focus{outline:none}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.fade{animation:fade .25s ease}
-@media (prefers-reduced-motion:reduce){.fade,.animate-pulse{animation:none}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}.pop{animation:pop .35s ease-out}@keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}.draw{stroke-dasharray:24;animation:draw .35s .1s ease-out both}
+@media (prefers-reduced-motion:reduce){.fade,.animate-pulse,.pop,.draw{animation:none}}
 </style></head>
 <body><div id="root"></div>
 <script>
@@ -55,6 +56,7 @@ it('k2','Kitchen','fork','#E4E8EE','Induction cooker','Kinfolk Living','Dec 3–
 const calc=items=>{const on=items.filter(i=>i.on);const prod=on.reduce((a,i)=>a+i.price,0),del=on.reduce((a,i)=>a+i.del,0),tax=prod*.075;return{n:on.length,prod,del,tax,total:prod+del+tax}};
 const btn='inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl font-medium bg-forest text-white hover:bg-[#1E4630] disabled:opacity-40 disabled:cursor-not-allowed transition-colors';
 const ghost='inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl font-medium bg-white text-ink border border-line hover:bg-canvas transition-colors';
+const Step=({l,back})=>html`<div className="flex items-center gap-2.5 mb-3"><button aria-label="Go back" onClick=${back} className="w-7 h-7 rounded-full border border-line bg-white text-mute hover:text-ink hover:border-slate-300 flex items-center justify-center transition-colors"><${I} n="left" s=${15}/></button><span className="text-mute text-sm">${l}</span></div>`;
 const Pill=({k})=>html`<span className=${'inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap '+ST[k][1]}>${ST[k][0]}</span>`;
 const Thumb=({ic,tint,img,s='w-[82px] h-[62px]'})=>html`<div className=${s+' rounded-xl flex items-center justify-center shrink-0 overflow-hidden'} style=${{background:tint}}>${img?html`<img src=${img} alt="" className="w-full h-full object-cover"/>`:html`<${I} n=${ic} s=${26} c="text-forest/60"/>`}</div>`;
 
@@ -81,12 +83,15 @@ function Solo({children}){return html`<div className="h-full overflow-auto"><div
 function TaskCard({t,open}){const c=calc(t.items);return html`<button onClick=${open} className="w-full text-left flex items-center gap-4 bg-white border border-line rounded-2xl p-4 hover:border-forest/40 transition-colors"><${Thumb} ic=${t.ic||'sofa'} tint=${t.tint||'#DCE8E1'} img=${t.img}/>
 <div className="flex-1 min-w-0"><div className="font-medium">${t.title}</div><div className="flex items-center gap-2 text-[15px] text-slate-600 my-1"><${I} n="wal" s=${18} c="text-mute"/>${N(t.budget)}</div><${Pill} k=${t.status}/></div><${I} n="arr" c="text-mute"/></button>`}
 
-function New({tasks,create,go,openTask}){const [v,setV]=useState('');const live=tasks.filter(t=>t.status!=='completed');
-return html`<div className="h-full overflow-auto"><div className="fade max-w-[720px] mx-auto px-6 pt-[16vh] pb-10">
+function Think({text}){const S=['Reading your request…','Working out your budget…','Setting up your plan…'];const [i,setI]=useState(0);useEffect(()=>{const a=setInterval(()=>setI(x=>Math.min(x+1,2)),800);return()=>clearInterval(a)},[]);
+return html`<div className="absolute inset-0 z-10 bg-canvas overflow-auto"><div className="fade max-w-[720px] mx-auto px-6 pt-[16vh]"><div className="flex justify-end mb-8"><div className="bg-white border border-line rounded-2xl px-5 py-3 max-w-[85%] text-[16px]">${text}</div></div>
+<div className="flex items-center gap-3 text-slate-600"><span className="flex gap-1">${[0,1,2].map(k=>html`<span key=${k} className="w-2 h-2 rounded-full bg-forest animate-bounce" style=${{animationDelay:k*150+'ms'}}></span>`)}</span><span key=${i} className="fade">${S[i]}</span></div></div></div>`}
+function New({tasks,create,go,openTask}){const [v,setV]=useState('');const [busy,setBusy]=useState(false);const send=()=>{if(busy||!v.trim())return;setBusy(true);setTimeout(()=>create(v.trim()),2600)};const live=tasks.filter(t=>t.status!=='completed');
+return html`<div className="relative h-full overflow-auto">${busy&&html`<${Think} text=${v}/>`}<div className="fade max-w-[720px] mx-auto px-6 pt-[16vh] pb-10">
 <h1 className="text-[34px] font-semibold text-center mb-8">What can I take care of today?</h1>
 <div className="bg-white border border-line rounded-2xl p-4 shadow-sm"><textarea rows="3" value=${v} onChange=${e=>setV(e.target.value)} placeholder="Tell NOMA what you need" className="w-full resize-none outline-none text-[16px] placeholder:text-slate-400"></textarea>
 <div className="flex items-center justify-between mt-2"><button aria-label="Add attachment" onClick=${()=>setV(x=>x||SAMPLE)} className="text-mute hover:text-ink"><${I} n="plus" s=${24}/></button>
-<button aria-label="Send" disabled=${!v.trim()} onClick=${()=>create(v.trim())} className=${'w-11 h-11 rounded-xl flex items-center justify-center text-white '+(v.trim()?'bg-forest':'bg-[#C3C9D2]')}><${I} n="up" s=${22}/></button></div></div>
+<button aria-label="Send" disabled=${!v.trim()} onClick=${send} className=${'w-11 h-11 rounded-xl flex items-center justify-center text-white '+(v.trim()?'bg-forest':'bg-[#C3C9D2]')}><${I} n="up" s=${22}/></button></div></div>
 <button onClick=${()=>setV(SAMPLE)} className="mt-3 mx-auto block text-sm text-forest bg-sage rounded-full px-4 py-1.5 hover:bg-[#dfece5]">Try a sample request</button>
 ${live.length>0&&html`<div className="mt-12"><div className="flex items-center justify-between mb-3 px-1"><h2 className="text-[20px] font-medium">Ongoing tasks</h2><button onClick=${()=>go('tasks')} className="text-mute hover:text-ink">View All</button></div>
 <div className="flex flex-col gap-3">${live.slice(0,3).map(t=>html`<${TaskCard} key=${t.id} t=${t} open=${()=>openTask(t)}/>`)}</div></div>`}</div></div>`}
@@ -98,10 +103,10 @@ return html`<${Shell} v="tasks" go=${go} title="All Tasks" sub="Everything you�
 <div className="flex flex-col gap-3">${list.map(t=>html`<${TaskCard} key=${t.id} t=${t} open=${()=>openTask(t)}/>`)}
 ${!list.length&&html`<div className="bg-white border border-line rounded-2xl p-10 text-center text-mute">${tasks.length?'Nothing here yet.':'No tasks yet. Start one and I’ll take it from there.'}<div className="mt-4"><button className=${btn} onClick=${()=>go('new')}>New Task <${I} n="plus" s=${18}/></button></div></div>`}</div><//>`}
 
-function Plan({t,set}){const [ed,setEd]=useState(false),[d,setD]=useState(t.prompt),[open,setOpen]=useState(true);
-const rows=[['Living room','Living & Social',40],['Bedroom','Bedrooms',30],['Kitchen & dining','Kitchen & Utility',25],['Contingency reserve','Kept back for surprises',5]];
-const save=()=>{set({prompt:d,budget:parseBudget(d)||t.budget});setEd(false)};
-return html`<div className="text-mute text-sm mb-3">Task plan / step 1 of 3</div>
+function Plan({t,set,back}){const [ed,setEd]=useState(false),[d,setD]=useState(t.prompt),[open,setOpen]=useState(true);
+const def=b=>[.4,.3,.25,.05].map(p=>Math.round(b*p));const alloc=t.alloc||def(t.budget);const sum=alloc.reduce((a,b)=>a+b,0),diff=t.budget-sum;const setA=(k,v)=>set({alloc:alloc.map((z,j)=>j===k?v:z)});const rows=[['Living room','Living & Social'],['Bedroom','Bedrooms'],['Kitchen & dining','Kitchen & Utility'],['Contingency reserve','Kept back for surprises']];
+const save=()=>{const b=parseBudget(d)||t.budget;set({prompt:d,budget:b,alloc:def(b)});setEd(false)};
+return html`<${Step} l="Task plan / step 1 of 3" back=${back}/>
 <div className="bg-white border border-line rounded-2xl p-5 mb-5"><div className="flex justify-between gap-4"><div className="flex-1"><div className="text-sm text-mute mb-1">My Request</div>
 ${ed?html`<textarea rows="4" value=${d} onChange=${e=>setD(e.target.value)} className="w-full border border-line rounded-xl p-3 outline-none"></textarea><div className="flex gap-2 mt-2"><button className=${btn+' !h-9'} onClick=${save}>Save</button><button className=${ghost+' !h-9'} onClick=${()=>{setD(t.prompt);setEd(false)}}>Cancel</button></div>`:html`<p className="text-[16px] leading-relaxed">${t.prompt}</p>`}</div>
 <button aria-label="Edit request" onClick=${()=>setEd(!ed)} className="text-mute hover:text-forest self-start"><${I} n="edit"/></button></div></div>
@@ -109,31 +114,51 @@ ${ed?html`<textarea rows="4" value=${d} onChange=${e=>setD(e.target.value)} clas
 ${open&&html`<${Chips} list=${t.prefs} set=${p=>set({prefs:p})} ph="Add a style, room, or constraint..."/>`}</div>
 <div className="bg-white rounded-2xl p-6 md:p-8 mb-6"><h2 className="text-[28px] font-semibold">A plan for ${N(t.budget)}</h2><p className="text-mute mb-5">Proposed Allocation</p>
 <div className="border border-line rounded-2xl overflow-x-auto"><div className="min-w-[560px]"><div className="grid grid-cols-[1.5fr_1.6fr_.6fr_1fr] gap-4 px-5 py-4 text-sm font-medium border-b border-line"><div>Unit / Room</div><div>Allocation bar</div><div>Share</div><div>Amount</div></div>
-${rows.map(([a,b,p])=>html`<div key=${a} className="grid grid-cols-[1.5fr_1.6fr_.6fr_1fr] gap-4 px-5 py-4 items-center border-b border-line"><div><div className="font-medium">${a}</div><div className="text-slate-600 text-[15px]">${b}</div></div>
-<div className="h-2 rounded-full bg-[#ECEDEF]"><div className=${'h-2 rounded-full '+(p===5?'bg-[#9DB8A8]':'bg-forest')} style=${{width:p*2+'%'}}></div></div><div>${p.toFixed(1)}%</div><div>${N(t.budget*p/100)}</div></div>`)}
-<div className="grid grid-cols-[1.5fr_1.6fr_.6fr_1fr] gap-4 px-5 py-4 bg-canvas"><div><div className="font-medium">Total</div><div className="text-[15px] text-slate-600">3 rooms (95%) + 5% reserve</div></div><div></div><div>100%</div><div className="font-medium">${N(t.budget)}</div></div></div></div></div>
-<div className="flex justify-end"><button className=${btn} onClick=${()=>set({status:'research',found:false})}>Confirm & start research <${I} n="arr" s=${18}/></button></div>`}
+${rows.map(([a,b],k)=>html`<div key=${a} className="grid grid-cols-[1.5fr_1.6fr_.6fr_1fr] gap-4 px-5 py-4 items-center border-b border-line"><div><div className="font-medium">${a}</div><div className="text-slate-600 text-[15px]">${b}</div></div>
+<div className="h-2 rounded-full bg-[#ECEDEF]"><div className=${'h-2 rounded-full transition-all '+(k===3?'bg-[#9DB8A8]':'bg-forest')} style=${{width:Math.min(100,alloc[k]/t.budget*200)+'%'}}></div></div><div>${(alloc[k]/t.budget*100).toFixed(1)}%</div><input aria-label=${a+' amount'} inputMode="numeric" value=${N(alloc[k])} onChange=${e=>setA(k,+e.target.value.replace(/\D/g,'')||0)} className="w-full h-10 px-3 rounded-lg border border-line bg-canvas text-[15px] focus:border-forest"/></div>`)}
+<div className="grid grid-cols-[1.5fr_1.6fr_.6fr_1fr] gap-4 px-5 py-4 bg-canvas"><div><div className="font-medium">Total</div><div className="text-[15px] text-slate-600">3 rooms (95%) + 5% reserve</div></div><div></div><div>${(sum/t.budget*100).toFixed(1)}%</div><div className="font-medium">${N(sum)}</div></div></div></div>${diff!==0&&html`<div className="flex flex-wrap items-center justify-between gap-2 mt-4 text-sm bg-amber-100 text-amber-800 rounded-xl px-4 py-2.5"><span>${diff>0?N(diff)+' left to assign':N(-diff)+' over your budget'}. Amounts must add up to ${N(t.budget)}.</span><button onClick=${()=>set({alloc:def(t.budget)})} className="underline">Reset to suggested</button></div>`}</div>
+<div className="flex justify-end"><button className=${btn} disabled=${diff!==0} onClick=${()=>set({status:'research',found:false})}>Confirm & start research <${I} n="arr" s=${18}/></button></div>`}
 
-function Research({set}){const L=['Comparing merchants...','Checking delivery availability...','Matching your style brief...'];const [i,setI]=useState(0);
+function Research({set}){const S=[['Reading your brief','Found 3 rooms, a style and a budget','0.4s'],['Comparing merchants','Compared 6 merchants and their stock','1.1s'],['Checking delivery to your area','5 of 6 merchants can deliver to you','0.8s'],['Matching your style','Picked pieces that fit a modern, minimalist look','0.6s'],['Preparing your results','Your results are ready','0.3s']];
+const [i,setI]=useState(0),[o,setO]=useState(-1),[e,setE]=useState(0);
+useEffect(()=>{const a=setInterval(()=>setI(x=>Math.min(x+1,S.length)),750),c=setInterval(()=>setE(x=>x+1),100),b=setTimeout(()=>set({found:true}),4200);return()=>{clearInterval(a);clearInterval(c);clearTimeout(b)}},[]);
+const ring=(c)=>html`<svg viewBox="0 0 24 24" width="18" height="18" className="animate-spin shrink-0"><circle cx="12" cy="12" r="9" fill="none" stroke="#E5E7EB" strokeWidth="3"/><circle cx="12" cy="12" r="9" fill="none" stroke=${c} strokeWidth="3" strokeLinecap="round" strokeDasharray="14 60"/></svg>`;
+return html`<div className="flex items-center justify-between mb-3"><${Step} l="Research / step 2 of 3" back=${()=>set({status:'plan'})}/><button onClick=${()=>set({found:true})} className="text-sm text-mute hover:text-ink underline -mt-3">Skip animation</button></div>
+<div className="flex justify-center pt-[8vh]"><div className="w-[440px] max-w-full bg-white border border-line rounded-2xl overflow-hidden shadow-sm">
+<div className="flex items-center gap-3 px-5 py-4">${ring('#111827')}<span className="font-medium flex-1">Researching</span><span className="font-mono text-sm text-slate-400">${(e/10).toFixed(1)}s</span></div>
+<div className="h-0.5 bg-[#ECEDEF]"><div className="h-0.5 bg-ink transition-all duration-700" style=${{width:(i/S.length*100)+'%'}}></div></div>
+${S.map((x,k)=>html`<button key=${x[0]} onClick=${()=>k<i&&setO(o===k?-1:k)} className=${'w-full text-left px-5 py-3 border-b border-line last:border-0 '+(k<i?'hover:bg-canvas cursor-pointer':'cursor-default')}><div className="flex items-center gap-3">
+${k<i?html`<span key=${'d'+k} className="pop w-[18px] h-[18px] rounded-full bg-ink text-white flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path className="draw" d="M20 6 9 17l-5-5"/></svg></span>`:k===i?ring('#6B7280'):html`<span className="w-[18px] h-[18px] rounded-full border border-slate-300 shrink-0"></span>`}
+<span className=${'flex-1 text-[15px] '+(k<i?'text-ink':k===i?'text-ink font-medium':'text-slate-400')}>${x[0]}</span><span className="font-mono text-xs text-slate-400">${k<i?x[2]:''}</span></div>
+${o===k&&k<i&&html`<div className="fade ml-[30px] mt-1.5 text-sm text-mute">${x[1]}</div>`}</button>`)}</div></div>`}
+function ResearchOld2({set}){const S=['Reading your brief','Comparing merchants','Checking delivery to your area','Matching your style','Preparing your results'];const [i,setI]=useState(0);
+useEffect(()=>{const a=setInterval(()=>setI(x=>Math.min(x+1,S.length)),700),b=setTimeout(()=>set({found:true}),3800);return()=>{clearInterval(a);clearTimeout(b)}},[]);
+return html`<div className="relative min-h-[60vh] flex flex-col items-center justify-center"><button onClick=${()=>set({found:true})} className="absolute top-0 right-0 text-sm text-mute hover:text-ink underline">Skip animation</button>
+<div className="relative w-24 h-24 mb-6"><svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full"><circle cx="50" cy="50" r="44" fill="none" stroke="#E5E7EB" strokeWidth="6"/></svg><svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full animate-spin" style=${{animationDuration:'1.2s'}}><circle cx="50" cy="50" r="44" fill="none" stroke="#234E36" strokeWidth="6" strokeLinecap="round" strokeDasharray="90 190"/></svg><div className="absolute inset-0 flex items-center justify-center text-forest animate-pulse"><${I} n="bag" s=${30}/></div></div>
+<div className="font-medium text-[17px]">Research in progress</div><div className="text-sm text-mute mt-1 mb-6">This usually takes a few seconds</div>
+<div className="flex flex-col gap-2.5 w-[300px] max-w-full">${S.map((s,k)=>html`<div key=${s} className=${'flex items-center gap-3 text-[15px] transition-colors '+(k<i?'text-forest':k===i?'text-ink':'text-slate-400')}><span className=${'w-5 h-5 rounded-full flex items-center justify-center '+(k<i?'bg-forest text-white':'border '+(k===i?'border-forest':'border-slate-300'))}>${k<i?html`<${I} n="check" s=${12}/>`:k===i?html`<span className="w-2 h-2 rounded-full bg-forest animate-pulse"></span>`:null}</span>${s}</div>`)}</div></div>`}
+function ResearchOld({set}){const L=['Comparing merchants...','Checking delivery availability...','Matching your style brief...'];const [i,setI]=useState(0);
 useEffect(()=>{const a=setInterval(()=>setI(x=>(x+1)%3),1100),b=setTimeout(()=>set({found:true}),3500);return()=>{clearInterval(a);clearTimeout(b)}},[]);
 return html`<div className="relative min-h-[60vh] flex flex-col items-center justify-center"><button onClick=${()=>set({found:true})} className="absolute top-0 right-0 text-sm text-mute hover:text-ink underline">Skip animation</button>
 <div className="bg-white rounded-2xl p-4 flex gap-4 w-[340px] max-w-full"><div className="w-24 h-20 rounded-xl bg-[#ECEDEF] animate-pulse"></div><div className="flex-1 flex flex-col justify-center gap-3">${[0,1,2].map(k=>html`<div key=${k} className="h-3 rounded-full bg-[#ECEDEF] animate-pulse" style=${{animationDelay:k*150+'ms'}}></div>`)}</div></div>
 <div className="mt-5 font-medium text-slate-700">Research in progress</div><div className="text-sm text-mute mt-1">${L[i]}</div></div>`}
 
 function Findings({set}){const R=[['Haven House','Durable sofa options from N1,500,000',1],['Hearth & Form','Two bed frames matched the style brief',1],['Kinfolk Living','Dining sets matched the minimalist brief',1],['Ogba Living','Sofa and dining alternatives found',1],['Ikeja Interiors','A modular sofa alternative found',1],['Mide Furnish','Dining sets matched, but no delivery to you right now',0]];
-return html`<div className="text-mute text-sm mb-3">Research / step 2 of 3</div><div className="bg-white rounded-2xl p-6 md:p-8 mb-6"><h2 className="text-[28px] font-semibold mb-5">Merchant comparison results</h2>
+return html`<${Step} l="Research / step 2 of 3" back=${()=>set({status:'plan'})}/><div className="bg-white rounded-2xl p-6 md:p-8 mb-6"><h2 className="text-[28px] font-semibold mb-5">Merchant comparison results</h2>
 <div className="border border-line rounded-2xl overflow-x-auto"><div className="min-w-[520px]"><div className="grid grid-cols-[1fr_2.2fr_.9fr] gap-4 px-5 py-4 text-sm font-medium border-b border-line"><div>Store Name</div><div>Findings</div><div className="text-right">Delivery</div></div>
 ${R.map(([a,b,ok])=>html`<div key=${a} className="grid grid-cols-[1fr_2.2fr_.9fr] gap-4 px-5 py-5 items-center border-b border-line last:border-0"><div className="font-medium">${a}</div><div className="text-slate-700">${b}</div><div className="text-right"><span className=${'inline-flex px-3 py-1 rounded-full text-sm '+(ok?'bg-[#E6F4EA] text-[#1E6F3D]':'bg-amber-100 text-[#92400E]')}>${ok?'Available':'Not available'}</span></div></div>`)}</div></div>
 <p className="text-sm text-mute mt-4">I left out Mide Furnish because it can’t deliver to you right now. Your dining set comes from Kinfolk Living instead.</p></div>
 <div className="flex justify-end"><button className=${btn} onClick=${()=>set({status:'review'})}>Review Recommendations <${I} n="arr" s=${18}/></button></div>`}
 
-function Approval({t,set,approve}){const [cmp,setCmp]=useState(null),[ed,setEd]=useState(null),[txt,setTxt]=useState(''),[modal,setModal]=useState(false);
+function Approval({t,set,approve}){const [msg,setMsg]=useState(''),[log,setLog]=useState([]);
+const sendMsg=()=>{const x=msg.trim();if(!x)return;const id=Date.now();setLog(l=>[...l,{id,x,r:null}]);setMsg('');setTimeout(()=>setLog(l=>l.map(m=>m.id===id?{...m,r:'Noted. I’ll check this with the merchants and update your picks if needed. Your total hasn’t changed, and any change will need your approval again.'}:m)),1600)};
+const [cmp,setCmp]=useState(null),[ed,setEd]=useState(null),[txt,setTxt]=useState(''),[modal,setModal]=useState(false);
 const c=calc(t.items),left=t.budget-c.total,over=left<0;
 const patch=(id,f)=>set(x=>({items:x.items.map(i=>i.id===id?f(i):i)}));
 const choose=(x,k)=>{const a=x.alts[k],old={title:x.title,m:x.m,d:x.d,price:x.price,del:x.del,img:x.img};patch(x.id,i=>({...i,...a,img:a.img,desc:'Swapped in from your alternatives. It still fits your modern, minimalist brief.',note:'',on:true,alts:i.alts.map((z,j)=>j===k?old:z)}));setCmp(null)};
 const apply=x=>{if(!txt.trim())return;patch(x.id,i=>({...i,note:txt.trim(),d:i.d.replace(/(\d+)–(\d+)/,(m,a,b)=>(+a+2)+'–'+(+b+2)),price:Math.round(i.price*1.04/1000)*1000,del:i.del+5000}));setEd(null);setTxt('')};
 const row=(l,v,b)=>html`<div className=${'flex justify-between py-2.5 '+(b?'font-semibold':'text-slate-600')}><span>${l}</span><span className=${b?'text-ink':'text-ink'}>${v}</span></div>`;
-return html`<div className="text-mute text-sm mb-3">Approval / step 3 of 3</div>
+return html`<${Step} l="Approval / step 3 of 3" back=${()=>set({status:'research',found:true})}/>
 ${t.items.some(i=>!i.on)&&html`<div className="mb-4 text-sm bg-amber-100 text-amber-800 rounded-xl px-4 py-2.5">You removed ${t.items.filter(i=>!i.on).length} item(s). Totals now cover ${c.n} item(s).</div>`}
 <div className="grid lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)] gap-6 items-start"><div className="flex flex-col gap-5">
 ${t.items.map(x=>html`<div key=${x.id} className=${'bg-white rounded-2xl p-5 transition-opacity '+(x.on?'':'opacity-60')}><div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5">
@@ -154,7 +179,11 @@ ${row('Product',N(c.prod))}${row('Delivery',N(c.del))}${row('Estimated Tax',N(c.
 <div className=${'flex justify-between py-2.5 '+(over?'text-red-600':'text-green-700')}><span>${over?'Over budget by':'Remaining after approval'}</span><span>${N(Math.abs(left))}</span></div>
 <button disabled=${over||!c.n} onClick=${()=>setModal(true)} className=${btn+' w-full mt-4'}>Approve ${N(c.total)}</button>
 <p className="text-xs text-mute mt-3">Approving is not paying. You pay in the next step.</p></aside></div>
-${modal&&html`<div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4" onClick=${()=>setModal(false)}><div className="fade bg-white rounded-3xl p-7 w-[440px] max-w-full" onClick=${e=>e.stopPropagation()}>
+<div className="mt-6 bg-white border border-line rounded-2xl p-4">
+${log.map(m=>html`<div key=${m.id} className="fade mb-3"><div className="flex justify-end"><div className="bg-sage text-forest rounded-2xl px-4 py-2 text-[15px] max-w-[80%]">${m.x}</div></div><div className="mt-2 text-[15px] text-slate-600 flex items-start gap-2">${m.r?m.r:html`<span className="flex gap-1 py-2">${[0,1,2].map(k=>html`<span key=${k} className="w-2 h-2 rounded-full bg-forest animate-bounce" style=${{animationDelay:k*150+'ms'}}></span>`)}</span>`}</div></div>`)}
+<textarea rows="2" value=${msg} onChange=${e=>setMsg(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}}} placeholder="Suggest a change, e.g. I’d like lighter colours in the bedroom" className="w-full resize-none text-[16px] placeholder:text-slate-400"></textarea>
+<div className="flex items-center justify-between"><span className="text-mute"><${I} n="plus" s=${22}/></span><button aria-label="Send" disabled=${!msg.trim()} onClick=${sendMsg} className=${'w-10 h-10 rounded-xl flex items-center justify-center text-white '+(msg.trim()?'bg-forest':'bg-[#C3C9D2]')}><${I} n="up" s=${20}/></button></div></div>
+${modal&&html`<div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4" onClick=${()=>setModal(false)}><div className="fade relative bg-white rounded-3xl p-7 w-[440px] max-w-full" onClick=${e=>e.stopPropagation()}><button aria-label="Close" onClick=${()=>setModal(false)} className="absolute top-5 right-5 text-slate-300 hover:text-slate-400"><${I} n="x" s=${22}/></button>
 <div className="text-mute">Estimated Total</div><h3 className="text-[26px] font-semibold mb-2">Approve this proposal?</h3>
 <p className="text-slate-500 text-[15px] pb-5 border-b border-line">You are authorizing this exact ${c.n}-item estimate for up to <b>${N(c.total)}</b>. Changes to the products or amount need your approval again.</p>
 <div className="py-3 border-b border-line text-[15px]">${row('Product',N(c.prod))}${row('Delivery',N(c.del))}${row('Estimated Tax',N(c.tax))}</div><div className="py-3">${row('Authorized estimate',N(c.total),1)}</div>
@@ -170,7 +199,7 @@ ${t.paid&&!done&&html`<div className="mt-4"><button onClick=${adv} className=${g
 
 function App(){const [tasks,setTasks]=useState([]),[view,setView]=useState({n:'new'}),[prefs,setPrefs]=useState(PREFS);
 const go=(n,id)=>setView({n,id}),upd=(id,f)=>setTasks(ts=>ts.map(t=>t.id===id?{...t,...(typeof f==='function'?f(t):f)}:t));
-const openTask=t=>go(['processing','completed'].includes(t.status)?'track':'task',t.id);
+const openTask=t=>go(t.status==='processing'&&!t.paid?'confirm':['processing','completed'].includes(t.status)?'track':'task',t.id);
 const create=text=>{const id='t'+Date.now();const t=mk({id,title:'Furnish my new apartment',prompt:text,budget:parseBudget(text)||7005000,status:'plan',found:false,items:aptItems(),prefs:[...prefs],ic:'sofa',tint:'#DCE8E1',img:IMG.a1});setTasks(ts=>ts.length?[t,...ts]:[t,...samples()]);go('task',id)};
 const t=tasks.find(x=>x.id===view.id);
 const pay=id=>{upd(id,x=>({paid:true,stages:Object.fromEntries(x.items.filter(i=>i.on).map(i=>[i.id,1]))}));go('paid',id)};
@@ -179,18 +208,18 @@ const n=view.n;
 if(n==='new')return html`<div className="flex h-full"><${Sidebar} v="new" go=${go}/><div className="flex-1 min-w-0 flex flex-col"><div className="md:hidden flex gap-1 p-2 bg-white border-b border-line">${[['tasks','My Tasks'],['purchases','Purchases'],['prefs','Preferences']].map(([k,l])=>html`<button key=${k} onClick=${()=>go(k)} className="px-3 h-9 rounded-lg text-sm bg-canvas">${l}</button>`)}</div><div className="flex-1 min-h-0"><${New} tasks=${tasks} create=${create} go=${go} openTask=${openTask}/></div></div></div>`;
 if(n==='tasks')return html`<${Tasks} tasks=${tasks} go=${go} openTask=${openTask}/>`;
 if(n==='prefs')return html`<${Shell} v="prefs" go=${go} title="Preferences" sub="What I should remember every time."><div className="bg-white border border-line rounded-2xl p-5"><div className="text-[17px] pb-3 border-b border-line mb-4">Saved preferences</div><${Chips} list=${prefs} set=${setPrefs} ph="Add a style, room, or constraint..."/><p className="text-sm text-mute mt-4">New tasks start with these.</p></div><//>`;
-if(n==='purchases'){const ps=tasks.filter(x=>['processing','completed'].includes(x.status));return html`<${Shell} v="purchases" go=${go} title="Purchases" sub="Your orders and delivery dates.">${ps.length?ps.map(x=>html`<${Orders} key=${x.id} t=${x} pay=${()=>pay(x.id)} adv=${()=>adv(x.id)}/>`):html`<div className="bg-white border border-line rounded-2xl p-10 text-center text-mute">No orders yet. Approve a proposal to see your orders here.<div className="mt-4"><button className=${btn} onClick=${()=>go('tasks')}>Go to My Tasks</button></div></div>`}<//>`}
+if(n==='purchases'){const ps=tasks.filter(x=>['processing','completed'].includes(x.status)&&x.paid);return html`<${Shell} v="purchases" go=${go} title="Purchases" sub="Your orders and delivery dates.">${ps.length?ps.map(x=>html`<${Orders} key=${x.id} t=${x} pay=${()=>pay(x.id)} adv=${()=>adv(x.id)}/>`):html`<div className="bg-white border border-line rounded-2xl p-10 text-center text-mute">No orders to track yet. Orders show here once you’ve paid.<div className="mt-4"><button className=${btn} onClick=${()=>go('tasks')}>Go to My Tasks</button></div></div>`}<//>`}
 if(!t)return html`<${Tasks} tasks=${tasks} go=${go} openTask=${openTask}/>`;
 if(n==='confirm'){const c=t.approved;return html`<${Solo}><div className="bg-white rounded-3xl p-8 w-[520px] max-w-full"><div className="w-16 h-16 rounded-full bg-forest text-white flex items-center justify-center mx-auto mb-4"><${I} n="check" s=${34}/></div>
 <h2 className="text-[26px] font-semibold text-center">Proposal approved</h2><p className="text-center text-slate-500 mt-2 mb-5">Your ${t.items.filter(i=>i.on).length} items are approved for up to ${N(c.total)}. Nothing has been charged yet. Pay to start your orders.</p>
 <div className="border border-line rounded-2xl divide-y divide-line mb-6">${t.items.filter(i=>i.on).map(i=>html`<div key=${i.id} className="flex justify-between gap-3 p-4 text-[15px]"><div><div className="font-medium">${i.title}</div><div className="text-mute">${i.m} · Arrives ${i.d}</div></div><div className="text-right text-amber-800 text-sm">Waiting for<br/>payment</div></div>`)}</div>
-<div className="flex gap-3"><button className=${ghost} onClick=${()=>go('track',t.id)}>Track orders</button><button className=${btn+' flex-1'} onClick=${()=>pay(t.id)}>Pay ${N(c.total)}</button></div></div><//>`}
+<button className=${btn+' w-full'} onClick=${()=>pay(t.id)}>Pay ${N(c.total)}</button></div><//>`}
 if(n==='paid')return html`<${Solo}><div className="bg-white rounded-3xl p-8 w-[420px] max-w-full text-center"><div className="w-[88px] h-[88px] rounded-full bg-forest text-white flex items-center justify-center mx-auto mb-5"><${I} n="check" s=${48}/></div>
 <h2 className="text-[26px] mb-2">Payment Successful</h2><p className="text-slate-600 mb-6">Your payment has been received. Your orders are now being processed.</p><div className="flex gap-3 justify-center"><button className=${ghost} onClick=${()=>go('new')}>New Order</button><button className=${btn} onClick=${()=>go('track',t.id)}>Track orders</button></div></div><//>`;
 if(n==='track')return html`<${Shell} v="track" go=${go} title=${t.title} sub="Order updates and estimated delivery dates." wide right=${html`<button className=${ghost+' !h-9 !text-sm'} onClick=${()=>go('tasks')}><${I} n="left" s=${18}/>My Tasks</button>`}><${Orders} t=${t} pay=${()=>pay(t.id)} adv=${()=>adv(t.id)}/><//>`;
 const set=f=>upd(t.id,f);
 const approve=c=>{upd(t.id,{status:'processing',approved:c,stages:Object.fromEntries(t.items.filter(i=>i.on).map(i=>[i.id,0]))});go('confirm',t.id)};
 return html`<${Shell} v="task" go=${go} wide=${t.status==='review'} title=${t.title} sub=${t.status==='review'?'Check your picks, then approve.':'A clear brief before I start comparing products.'}>
-${t.status==='plan'?html`<${Plan} t=${t} set=${set}/>`:t.status==='research'?(t.found?html`<${Findings} set=${set}/>`:html`<${Research} key=${t.id} set=${set}/>`):html`<${Approval} t=${t} set=${set} approve=${approve}/>`}<//>`}
+${t.status==='plan'?html`<${Plan} t=${t} set=${set} back=${()=>go('tasks')}/>`:t.status==='research'?(t.found?html`<${Findings} set=${set}/>`:html`<${Research} key=${t.id} set=${set}/>`):html`<${Approval} t=${t} set=${set} approve=${approve}/>`}<//>`}
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 </script></body></html>
